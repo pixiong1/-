@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高三入学采购清单</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1677ff',
+                        success: '#00b42a',
+                        danger: '#f53f3f',
+                        neutral: {
+                            100: '#f5f7fa',
+                            200: '#e5e6eb',
+                            300: '#c9cdcf',
+                            400: '#86909c',
+                            500: '#4e5969',
+                            600: '#272e3b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { font-family: system-ui, -apple-system, sans-serif; }
+
+        /* 自定义复选框 */
+        .custom-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #c9cdcf;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+            background: #fff;
+        }
+        .custom-checkbox:hover {
+            border-color: #1677ff;
+            transform: scale(1.08);
+        }
+        .custom-checkbox:checked {
+            background: #1677ff;
+            border-color: #1677ff;
+            animation: checkPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .custom-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 2px;
+            width: 6px;
+            height: 11px;
+            border: solid white;
+            border-width: 0 2.5px 2.5px 0;
+            transform: rotate(45deg);
+            animation: checkDraw 0.3s ease-out;
+        }
+        @keyframes checkPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+        @keyframes checkDraw {
+            from { opacity: 0; transform: rotate(45deg) scale(0); }
+            to { opacity: 1; transform: rotate(45deg) scale(1); }
+        }
+
+        /* 选项卡片 */
+        .item-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .item-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(22, 119, 255, 0.12);
+        }
+        .item-card.checked {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+            border-color: #86efac;
+        }
+        .item-card.checked .item-label {
+            text-decoration: line-through;
+            color: #86909c;
+        }
+        .item-card.checked .custom-checkbox {
+            background: #00b42a;
+            border-color: #00b42a;
+        }
+
+        /* 分类折叠 */
+        .category-content {
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+        }
+        .category-content.collapsed {
+            max-height: 0 !important;
+            opacity: 0;
+            margin: 0 !important;
+        }
+        .chevron {
+            transition: transform 0.3s ease;
+        }
+        .chevron.rotated {
+            transform: rotate(-90deg);
+        }
+
+        /* 淡入动画 */
+        .fade-in {
+            animation: fadeInUp 0.5s ease forwards;
+            opacity: 0;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 进度条流光 */
+        .progress-fill {
+            background: linear-gradient(90deg, #1677ff, #4096ff, #1677ff);
+            background-size: 200% 100%;
+            animation: shimmer 2s linear infinite;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* 庆祝彩带 */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: confettiFall 3s ease-out forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* 搜索高亮 */
+        .highlight {
+            background: #fff3cd;
+            color: #d48806;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c9cdcf; border-radius: 3px; }
+
+        /* 标签切换 */
+        .filter-tab {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 分类进度小圆条 */
+        .cat-progress {
+            height: 4px;
+            background: #e5e6eb;
+            border-radius: 2px;
+            overflow: hidden;
+            flex: 1;
+            max-width: 80px;
+        }
+        .cat-progress-fill {
+            height: 100%;
+            background: #00b42a;
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        /* 底部悬浮栏 */
+        .floating-bar {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.85);
+        }
+    </style>
+</head>
+<body class="bg-neutral-100 text-neutral-600 min-h-screen pb-28">
+    <div class="max-w-3xl mx-auto px-4 py-6">
+
+        <!-- 头部 -->
+        <div class="flex justify-between items-center mb-4 fade-in">
+            <div>
+                <h1 class="text-[clamp(1.5rem,4vw,1.8rem)] font-bold text-neutral-600 flex items-center gap-2">
+                    <i class="fa fa-shopping-bag text-primary"></i>
+                    高三入学采购清单
+                </h1>
+                <p class="text-sm text-neutral-400 mt-1">勾选已采购物品，进度自动保存</p>
+            </div>
+        </div>
+
+        <!-- 总进度卡片 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm mb-5 fade-in" style="animation-delay:0.05s">
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-sm font-medium text-neutral-500">总进度</span>
+                <span class="text-2xl font-bold text-primary" id="percentText">0%</span>
+            </div>
+            <div class="h-3 bg-neutral-200 rounded-full overflow-hidden">
+                <div id="progressBar" class="progress-fill h-full rounded-full" style="width:0%"></div>
+            </div>
+            <div class="flex justify-between mt-3 text-sm">
+                <span class="text-neutral-400">已完成 <span id="checkedNum" class="text-success font-semibold">0</span> 项</span>
+                <span class="text-neutral-400">共 <span id="totalNum" class="font-semibold">29</span> 项</span>
+                <span class="text-neutral-400">剩余 <span id="remainNum" class="text-danger font-semibold">29</span> 项</span>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="relative mb-5 fade-in" style="animation-delay:0.1s">
+            <i class="fa fa-search absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"></i>
+            <input type="text" id="searchInput" placeholder="搜索物品名称..."
+                class="w-full pl-11 pr-10 py-3 bg-white rounded-xl border border-neutral-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm">
+            <button id="clearSearch" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 hidden">
+                <i class="fa fa-times-circle"></i>
+            </button>
+        </div>
+
+        <!-- 筛选标签 -->
+        <div class="flex flex-wrap gap-2 mb-6 fade-in" style="animation-delay:0.15s">
+            <button class="filter-tab px-4 py-2 rounded-full bg-primary text-white text-sm font-medium" data-filter="all">
+                <i class="fa fa-list mr-1"></i>全部
+            </button>
+            <button class="filter-tab px-4 py-2 rounded-full bg-white text-neutral-500 text-sm font-medium border border-neutral-200 hover:border-primary/40" data-filter="unchecked">
+                <i class="fa fa-circle-o mr-1"></i>未采购
+            </button>
+            <button class="filter-tab px-4 py-2 rounded-full bg-white text-neutral-500 text-sm font-medium border border-neutral-200 hover:border-primary/40" data-filter="checked">
+                <i class="fa fa-check-circle-o mr-1"></i>已采购
+            </button>
+        </div>
+
+        <!-- 分类列表容器 -->
+        <div id="categoriesContainer"></div>
+
+    </div>
+
+    <!-- 底部悬浮操作栏 -->
+    <div class="floating-bar fixed bottom-0 left-0 right-0 border-t border-neutral-200 px-4 py-3 z-50">
+        <div class="max-w-3xl mx-auto flex gap-3">
+            <button id="selectAllBtn" class="flex-1 py-2.5 bg-primary text-white rounded-xl font-medium text-sm transition-all hover:bg-primary/90 active:scale-95 shadow-sm">
+                <i class="fa fa-check-square-o mr-1"></i>全部勾选
+            </button>
+            <button id="expandAllBtn" class="flex-1 py-2.5 bg-white text-neutral-600 rounded-xl font-medium text-sm border border-neutral-200 transition-all hover:border-primary/40 active:scale-95">
+                <i class="fa fa-expand mr-1"></i>展开/折叠
+            </button>
+            <button id="resetBtn" class="flex-1 py-2.5 bg-white text-danger rounded-xl font-medium text-sm border border-danger/30 transition-all hover:bg-danger/5 active:scale-95">
+                <i class="fa fa-refresh mr-1"></i>重置
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ========== 数据定义 ==========
+        const categories = [
+            {
+                name: '洗护清洁类', icon: 'fa-shower', items: [
+                    '牙膏', '牙刷', '沐浴露', '牙杯', '洗发水', '洗面奶', '护手霜', '拖鞋'
+                ]
+            },
+            {
+                name: '护肤类', icon: 'fa-heart-o', items: [
+                    '爽肤水', '防晒霜'
+                ]
+            },
+            {
+                name: '鞋包衣物类', icon: 'fa-shoe-prints', items: [
+                    '运动鞋', '休闲鞋', '白色运动鞋', '板鞋'
+                ]
+            },
+            {
+                name: '文具学习类', icon: 'fa-book', items: [
+                    '笔记本', '2B铅笔', '黑笔', '胶带胶棒', '小记录本', '长尾夹', '红笔', '文件袋', '橡皮'
+                ]
+            },
+            {
+                name: '饮食与药品', icon: 'fa-medkit', items: [
+                    '创可贴', '健胃消食片', '感冒清热颗粒', '驱蚊用品', '常备药品'
+                ]
+            },
+            {
+                name: '针线杂物', icon: 'fa-scissors', items: [
+                    '腰带'
+                ]
+            }
+        ];
+
+        // ========== 状态管理 ==========
+        const STORAGE_KEY = 'gaosan_checklist_v2';
+        let state = {};
+        let currentFilter = 'all';
+        let searchKeyword = '';
+        let allCollapsed = false;
+
+        // 加载本地存储
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                state = saved ? JSON.parse(saved) : {};
+            } catch (e) { state = {}; }
+        }
+
+        // 保存
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // 获取物品唯一ID
+        function getItemId(catIdx, itemIdx) {
+            return `cat${catIdx}_item${itemIdx}`;
+        }
+
+        // ========== 渲染 ==========
+        function render() {
+            const container = document.getElementById('categoriesContainer');
+            container.innerHTML = '';
+
+            categories.forEach((cat, catIdx) => {
+                const catEl = document.createElement('div');
+                catEl.className = 'category-block mb-5 fade-in';
+                catEl.style.animationDelay = (0.2 + catIdx * 0.05) + 's';
+
+                // 分类统计
+                const total = cat.items.length;
+                const checked = cat.items.filter((_, i) => state[getItemId(catIdx, i)]).length;
+                const catPercent = total > 0 ? Math.round(checked / total * 100) : 0;
+
+                // 过滤可见物品
+                const visibleItems = cat.items.map((item, i) => ({ item, i })).filter(({ item }) => {
+                    const isChecked = state[getItemId(catIdx, cat.items.indexOf(item))];
+                    if (currentFilter === 'checked' && !isChecked) return false;
+                    if (currentFilter === 'unchecked' && isChecked) return false;
+                    if (searchKeyword && !item.toLowerCase().includes(searchKeyword.toLowerCase())) return false;
+                    return true;
+                });
+
+                if (searchKeyword && visibleItems.length === 0) return;
+
+                catEl.innerHTML = `
+                    <div class="category-header flex items-center justify-between bg-white rounded-xl px-4 py-3 shadow-sm cursor-pointer mb-2" data-cat="${catIdx}">
+                        <div class="flex items-center gap-3">
+                            <i class="chevron fa fa-chevron-down text-neutral-400 text-xs" data-cat="${catIdx}"></i>
+                            <i class="fa ${cat.icon} text-primary"></i>
+                            <span class="font-semibold text-neutral-600">${cat.name}</span>
+                            <span class="text-xs text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">${checked}/${total}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="cat-progress"><div class="cat-progress-fill" style="width:${catPercent}%"></div></div>
+                            <span class="text-xs text-success font-medium">${catPercent}%</span>
+                        </div>
+                    </div>
+                    <div class="category-content ${allCollapsed ? 'collapsed' : ''}" data-content="${catIdx}">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pl-1">
+                            ${visibleItems.map(({ item, i }) => {
+                                const id = getItemId(catIdx, i);
+                                const isChecked = state[id] || false;
+                                return `
+                                <div class="item-card ${isChecked ? 'checked' : ''} flex items-center gap-3 bg-white rounded-xl px-4 py-3 shadow-sm border border-transparent" data-item="${id}">
+                                    <input type="checkbox" class="custom-checkbox" id="${id}" ${isChecked ? 'checked' : ''}>
+                                    <label for="${id}" class="item-label flex-1 cursor-pointer text-sm select-none">${highlightText(item)}</label>
+                                    ${isChecked ? '<i class="fa fa-check text-success text-xs"></i>' : ''}
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(catEl);
+            });
+
+            bindEvents();
+            updateProgress();
+        }
+
+        // 搜索高亮
+        function highlightText(text) {
+            if (!searchKeyword) return text;
+            const regex = new RegExp(`(${searchKeyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(regex, '<span class="highlight">$1</span>');
+        }
+
+        // ========== 事件绑定 ==========
+        function bindEvents() {
+            // 复选框
+            document.querySelectorAll('.custom-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    e.stopPropagation();
+                    const id = cb.id;
+                    state[id] = cb.checked;
+                    saveState();
+                    const card = cb.closest('.item-card');
+                    if (cb.checked) {
+                        card.classList.add('checked');
+                        if (!card.querySelector('.fa-check')) {
+                            const icon = document.createElement('i');
+                            icon.className = 'fa fa-check text-success text-xs';
+                            card.appendChild(icon);
+                        }
+                    } else {
+                        card.classList.remove('checked');
+                        const icon = card.querySelector('.fa-check');
+                        if (icon) icon.remove();
+                    }
+                    updateProgress();
+                    updateCategoryStats();
+                    checkAllComplete();
+                });
+            });
+
+            // 点击卡片也能勾选
+            document.querySelectorAll('.item-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') return;
+                    const cb = card.querySelector('.custom-checkbox');
+                    cb.checked = !cb.checked;
+                    cb.dispatchEvent(new Event('change'));
+                });
+            });
+
+            // 分类折叠
+            document.querySelectorAll('.category-header').forEach(header => {
+                header.addEventListener('click', () => {
+                    const catIdx = header.dataset.cat;
+                    const content = document.querySelector(`[data-content="${catIdx}"]`);
+                    const chevron = header.querySelector('.chevron');
+                    content.classList.toggle('collapsed');
+                    chevron.classList.toggle('rotated');
+                });
+            });
+        }
+
+        // 更新分类统计
+        function updateCategoryStats() {
+            categories.forEach((cat, catIdx) => {
+                const total = cat.items.length;
+                const checked = cat.items.filter((_, i) => state[getItemId(catIdx, i)]).length;
+                const percent = total > 0 ? Math.round(checked / total * 100) : 0;
+                const header = document.querySelector(`[data-cat="${catIdx}"]`);
+                if (header) {
+                    const badge = header.querySelector('.bg-neutral-100');
+                    if (badge) badge.textContent = `${checked}/${total}`;
+                    const fill = header.querySelector('.cat-progress-fill');
+                    if (fill) fill.style.width = percent + '%';
+                    const pctText = header.querySelector('.text-success.font-medium');
+                    if (pctText) pctText.textContent = percent + '%';
+                }
+            });
+        }
+
+        // 更新总进度
+        function updateProgress() {
+            const allItems = document.querySelectorAll('.custom-checkbox');
+            const total = allItems.length;
+            const checked = document.querySelectorAll('.custom-checkbox:checked').length;
+            const percent = total > 0 ? Math.round(checked / total * 100) : 0;
+
+            document.getElementById('checkedNum').textContent = checked;
+            document.getElementById('totalNum').textContent = total;
+            document.getElementById('remainNum').textContent = total - checked;
+            document.getElementById('percentText').textContent = percent + '%';
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        // 全部完成庆祝
+        let celebrated = false;
+        function checkAllComplete() {
+            const total = document.querySelectorAll('.custom-checkbox').length;
+            const checked = document.querySelectorAll('.custom-checkbox:checked').length;
+            if (total > 0 && checked === total && !celebrated) {
+                celebrated = true;
+                launchConfetti();
+                setTimeout(() => { celebrated = false; }, 3000);
+            }
+        }
+
+        // 彩带效果
+        function launchConfetti() {
+            const colors = ['#1677ff', '#00b42a', '#f53f3f', '#ff7d00', '#722ed1', '#f7ba1e'];
+            for (let i = 0; i < 80; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    confetti.style.animationDuration = (2 + Math.random() * 2) + 's';
+                    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 20);
+            }
+        }
+
+        // ========== 顶部操作 ==========
+        // 筛选
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.filter-tab').forEach(t => {
+                    t.classList.remove('bg-primary', 'text-white');
+                    t.classList.add('bg-white', 'text-neutral-500', 'border', 'border-neutral-200');
+                });
+                tab.classList.remove('bg-white', 'text-neutral-500', 'border', 'border-neutral-200');
+                tab.classList.add('bg-primary', 'text-white');
+                currentFilter = tab.dataset.filter;
+                render();
+            });
+        });
+
+        // 搜索
+        const searchInput = document.getElementById('searchInput');
+        const clearSearch = document.getElementById('clearSearch');
+        searchInput.addEventListener('input', (e) => {
+            searchKeyword = e.target.value.trim();
+            clearSearch.classList.toggle('hidden', !searchKeyword);
+            render();
+        });
+        clearSearch.addEventListener('click', () => {
+            searchInput.value = '';
+            searchKeyword = '';
+            clearSearch.classList.add('hidden');
+            render();
+        });
+
+        // 全部勾选
+        document.getElementById('selectAllBtn').addEventListener('click', () => {
+            const allChecked = document.querySelectorAll('.custom-checkbox:checked').length === document.querySelectorAll('.custom-checkbox').length;
+            document.querySelectorAll('.custom-checkbox').forEach(cb => {
+                cb.checked = !allChecked;
+                cb.dispatchEvent(new Event('change'));
+            });
+        });
+
+        // 展开/折叠全部
+        document.getElementById('expandAllBtn').addEventListener('click', () => {
+            allCollapsed = !allCollapsed;
+            document.querySelectorAll('.category-content').forEach(el => {
+                el.classList.toggle('collapsed', allCollapsed);
+            });
+            document.querySelectorAll('.chevron').forEach(el => {
+                el.classList.toggle('rotated', allCollapsed);
+            });
+        });
+
+        // 重置
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (confirm('确定要清空所有勾选吗？')) {
+                state = {};
+                saveState();
+                render();
+            }
+        });
+
+        // ========== 初始化 ==========
+        loadState();
+        render();
+    </script>
+</body>
+</html>
